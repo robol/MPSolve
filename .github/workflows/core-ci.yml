@@ -1,0 +1,60 @@
+name: Core CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    name: Core tests (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-22.04, ubuntu-24.04]
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Install build and test dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential gfortran autoconf automake libtool pkg-config libgmp-dev check bison flex
+          bison --version
+          pkg-config --modversion check
+
+      - name: Bootstrap and configure
+        run: |
+          ./autogen.sh
+          CONFIG_SHELL=/bin/bash YACC="bison -y" ./configure \
+            --disable-examples --disable-ui --disable-graphical-debugger \
+            --disable-documentation --disable-tcmalloc
+          # Configure silently disables the C tests if Check is not found.
+          grep -q '^check_PROGRAMS = check_convex' src/tests/Makefile
+
+      - name: Build core library and CLI
+        run: make -C src -j2
+
+      - name: Run core tests
+        run: |
+          make -C src check
+          test -s src/tests/test-suite.log
+          test -x src/tests/check_version
+
+      - name: Upload diagnostics on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: core-ci-logs-${{ matrix.os }}
+          path: |
+            config.log
+            src/tests/*.log
+            src/tests/*.trs
+          if-no-files-found: ignore
