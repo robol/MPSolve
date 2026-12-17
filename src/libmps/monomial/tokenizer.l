@@ -24,9 +24,9 @@ typedef struct {
 } _mps_yacc_parser_data;
 #endif
 
-void yyerror(yyscan_t scanner, _mps_yacc_parser_data * data, const char * str)
+void yyerror(yyscan_t scanner, void * data, const char * str)
 {
-  mps_context * ctx = data->ctx;
+  mps_context * ctx = ((_mps_yacc_parser_data *) data)->ctx;
   mps_error (ctx, str);
 }
 

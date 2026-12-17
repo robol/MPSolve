@@ -2,7 +2,6 @@
 %parse-param { void * scanner }
 %parse-param { void * data }
 %lex-param { void * scanner }
-%lex-param { void * data }
 
 %{
 
@@ -35,8 +34,8 @@
   } _mps_yacc_parser_data;
   #endif
 
-  extern int yylex(void * yylval, void * scanner, void * data);
-  extern int yyerror(void*,void*,const char*);
+  extern int yylex (YYSTYPE * yylval, void * scanner);
+  extern void yyerror (void * scanner, void * data, const char * msg);
 
 %}
 
