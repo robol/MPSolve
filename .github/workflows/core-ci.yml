@@ -48,6 +48,15 @@ jobs:
           test -s src/tests/test-suite.log
           test -x src/tests/check_version
 
+      - name: Verify Octave files in source distribution
+        run: |
+          make distdir
+          distdir=$(find . -maxdepth 1 -type d -name 'mpsolve-[0-9]*' -print -quit)
+          test -n "$distdir"
+          for file in DESCRIPTION mps_polyeig.m octave_support.h; do
+            test -f "$distdir/examples/octave/$file"
+          done
+
       - name: Upload diagnostics on failure
         if: failure()
         uses: actions/upload-artifact@v4
