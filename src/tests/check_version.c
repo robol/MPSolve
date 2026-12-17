@@ -1,6 +1,8 @@
-#include <mps/mps.h>
+/* Use the public version header without config.h, as a library consumer would. */
+#include <mps/version.h>
 #include <check.h>
-#include "check_implementation.h"
+#include <stdio.h>
+#include <string.h>
 
 START_TEST (test_version_strings)
 {
@@ -23,8 +25,6 @@ END_TEST
 int main()
 {
   int number_failed = 0;
-
-  starting_setup ();
 
   Suite *s = suite_create ("Version");
   TCase *tc_version = tcase_create ("Version number");
