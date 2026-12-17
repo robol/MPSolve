@@ -1,3 +1,9 @@
+# Distribute the Octave support files even when Octave is not installed.
+EXTRA_DIST = \
+	DESCRIPTION \
+	mps_polyeig.m \
+	octave_support.h
+
 if BUILD_OCT_FILE
 
 pkg_verbose = $(pkg_verbose_@AM_V@)
@@ -6,11 +12,6 @@ pkg_verbose_0 = @echo "  MKOCT    $@";
 
 noinst_PROGRAMS = mps_roots.oct mps_polyeig_impl.oct mps_det.oct mps_secular.oct mps_regenerate.oct
 noinst_DATA = mpsolve.tar.gz
-
-EXTRA_DIST = \
-	DESCRIPTION \
-	mps_polyeig.m \
-	octave_support.h
 
 CLEANFILES = mpsolve.tar.gz
 
