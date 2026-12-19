@@ -457,7 +457,6 @@ struct _mps_cluster_worker_data {
   int end_root;
   rdpe_t * drad;
   int nf;
-  pthread_mutex_t * block_mutex;
   mps_cluster ** original_clusters;
 };
 
@@ -513,8 +512,6 @@ _mps_mcluster_worker (void * data_ptr)
 
       pthread_mutex_unlock (&data->cluster->lock);
     }
-
-  pthread_mutex_unlock (data->block_mutex);
 
   free (data);
 
@@ -601,10 +598,6 @@ mps_mcluster (mps_context * s, rdpe_t * drad, int nf)
 
   int block_size = 128;
   int block_number = (s->n - 1) / block_size + 1;
-  pthread_mutex_t * block_mutexes = mps_newv (pthread_mutex_t, block_number);
-
-  for (j = 0; j < block_number; j++)
-    pthread_mutex_init (&block_mutexes[j], NULL);
 
   item = s->clusterization->first;
   while (item)
@@ -654,37 +647,18 @@ mps_mcluster (mps_context * s, rdpe_t * drad, int nf)
 	      data->analyzed_roots = already_analyzed_roots;
 	      data->drad = drad;
 	      data->nf = nf;
-              data->block_mutex = &block_mutexes[j];
               data->original_clusters = original_clusters;
 
-	      pthread_mutex_lock (data->block_mutex);
 	      mps_thread_pool_assign (s, s->pool, _mps_mcluster_worker, data);
 	    }
 
-          sched_yield();
-
-	  /* This is a cheap way of getting the next root in the cluster. 
-	   * If it's already present (root->prev != NULL) just use it, otherwise
-	   * lock the mutexes that the clusters hold while analyzing a single
-	   * block. Getting lock implies that the cluster will be already
-	   * extended, thus root->prev != NULL unless there were no other
-	   * approximations inside the cluster in that block. In that case, try the
-	   * next until they are all analyzed. */
-	  for (j = 0; root->prev == NULL && j < block_number; j++)
-	    {
-	      pthread_mutex_lock (&block_mutexes[j]);
-	      pthread_mutex_unlock (&block_mutexes[j]);
-	    }
+	  mps_thread_pool_wait (s, s->pool);
 
 	  analyzed_roots++;
 
 	} while ((root = root->prev) != NULL);
     }
 
-  for (j = 0; j < block_number; j++)
-    pthread_mutex_destroy (&block_mutexes[j]);
-
-  free (block_mutexes);
   free (already_analyzed_roots);
   free (original_clusters);
   mps_clusterization_free (s, s->clusterization);
