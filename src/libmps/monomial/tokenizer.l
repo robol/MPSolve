@@ -14,6 +14,9 @@
 #include <mps/mps.h>
 #include "yacc-parser.h"
 
+/* Some yacc implementations (including byacc) omit this prototype. */
+extern int yyparse (void * scanner, void * data);
+
 #ifndef _MPS_YACC_PARSER_H
 #define _MPS_YACC_PARSER_H
 typedef struct {
