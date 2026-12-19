@@ -20,14 +20,16 @@ typedef bool mps_boolean;
 /* Debug level */
 typedef int mps_debug_level;
 
-/* Handle systems where isnan and isinf are not available */
+/* In C++, use the standard functions in <cmath>.  Defining macros here
+ * would also rewrite qualified calls such as std::isnan. */
 #ifdef __cplusplus
   #include <cmath>
 #else
   #include <math.h>
-#endif
+
+/* C-only fallbacks for systems without the classification macros. */
 #ifndef isnan
-          # define isnan(x) \
+#define isnan(x) \
   (sizeof(x) == sizeof(long double) ? isnan_ld (x) \
    : sizeof(x) == sizeof(double) ? isnan_d (x) \
    : isnan_f (x))
@@ -43,10 +45,10 @@ static inline int isnan_ld (long double x)
 {
   return x != x;
 }
-          #endif
+#endif
 
 #ifndef isinf
-          # define isinf(x) \
+#define isinf(x) \
   (sizeof(x) == sizeof(long double) ? isinf_ld (x) \
    : sizeof(x) == sizeof(double) ? isinf_d (x) \
    : isinf_f (x))
@@ -63,6 +65,7 @@ static inline int isinf_ld (long double x)
   return !isnan (x) && isnan (x - x);
 }
 #endif
+#endif /* __cplusplus */
 
 #include <mps/mt-types.h>
 

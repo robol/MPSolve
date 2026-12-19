@@ -1,8 +1,32 @@
 #include <mps/mps.h>
+
+/* Public MPSolve headers must not shadow the C++ standard functions. */
+#if __cplusplus >= 201103L && (defined(isnan) || defined(isinf))
+#error MPSolve must not define isnan or isinf macros in C++
+#endif
 #include <check.h>
 #include "check_implementation.h"
 
+#include <cmath>
 #include <iostream>
+#include <limits>
+
+/* The classification overloads are standard in C++11 and later. */
+#if __cplusplus >= 201103L
+START_TEST (floating_point_classification)
+{
+  const double nan = std::numeric_limits<double>::quiet_NaN ();
+  const double inf = std::numeric_limits<double>::infinity ();
+
+  ck_assert_msg (std::isnan (nan), "std::isnan did not recognize NaN");
+  ck_assert_msg (!std::isnan (inf), "std::isnan classified infinity as NaN");
+  ck_assert_msg (std::isinf (inf) && std::isinf (-inf),
+                 "std::isinf did not recognize infinity");
+  ck_assert_msg (!std::isinf (nan) && !std::isinf (1.0),
+                 "std::isinf classified NaN or a finite value as infinity");
+}
+END_TEST
+#endif
 
 START_TEST (monomial_creation)
 {
@@ -53,6 +77,10 @@ main (void)
 
   Suite *s = suite_create ("Formal arithmetic");
   TCase *tc_monomials = tcase_create ("Monomial operations");
+
+#if __cplusplus >= 201103L
+  tcase_add_test (tc_monomials, floating_point_classification);
+#endif
 
   // Basic operations on list elements
   tcase_add_test (tc_monomials, monomial_creation);

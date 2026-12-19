@@ -30,6 +30,10 @@ jobs:
           bison --version
           pkg-config --modversion check
 
+      - name: Install Clang and libc++ for C++ header compatibility
+        if: matrix.os == 'ubuntu-24.04'
+        run: sudo apt-get install -y clang libc++-dev libc++abi-dev
+
       - name: Bootstrap and configure
         run: |
           ./autogen.sh
@@ -38,6 +42,13 @@ jobs:
             --disable-documentation --disable-tcmalloc
           # Configure silently disables the C tests if Check is not found.
           grep -q '^check_PROGRAMS = check_convex' src/tests/Makefile
+
+      - name: Verify C++ headers with Clang and libc++
+        if: matrix.os == 'ubuntu-24.04'
+        run: |
+          # Syntax-only: the system GMP C++ library is linked against libstdc++.
+          /usr/bin/clang++ -std=c++17 -stdlib=libc++ -fsyntax-only -DHAVE_CONFIG_H -D_MPS_PRIVATE \
+            -I. -Iinclude $(pkg-config --cflags check gmp) src/tests/check_formal.cpp
 
       - name: Build core library and CLI
         run: make -C src -j2
