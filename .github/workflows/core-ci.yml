@@ -67,3 +67,57 @@ jobs:
             src/tests/*.log
             src/tests/*.trs
           if-no-files-found: ignore
+
+  byacc-tarball:
+    name: Byacc source distribution (GCC 14)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Install build and test dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential gcc-14 g++-14 gfortran autoconf automake libtool pkg-config libgmp-dev check byacc flex
+          byacc -V
+          gcc-14 --version
+
+      - name: Generate the release tarball using byacc
+        run: |
+          ./autogen.sh
+          CONFIG_SHELL=/bin/bash YACC=byacc ./configure \
+            --enable-tests --disable-examples --disable-ui --disable-graphical-debugger \
+            --disable-documentation --disable-tcmalloc
+          make dist-bzip2
+          mkdir tarball-build
+          tar -xjf mpsolve-*.tar.bz2 -C tarball-build
+
+      - name: Build and test the distributed parser without regeneration
+        run: |
+          cd tarball-build/mpsolve-*
+          grep -Eq '^#define[[:space:]]+YYBYACC[[:space:]]+1' src/libmps/monomial/yacc-parser.c
+          sha256sum src/libmps/monomial/{yacc-parser.c,yacc-parser.h,tokenizer.c} > parser.sha256
+          CONFIG_SHELL=/bin/bash CC=gcc-14 CXX=g++-14 ./configure \
+            --enable-tests --disable-examples --disable-ui --disable-graphical-debugger \
+            --disable-documentation --disable-tcmalloc
+          # Compiling the shipped generated sources must not require yacc or lex.
+          make -C src -j2 YACC=false LEX=false
+          make -C src check YACC=false LEX=false
+          test -s src/tests/test-suite.log
+          test -x src/tests/check_parser
+          sha256sum -c parser.sha256
+
+      - name: Upload diagnostics on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: byacc-tarball-logs
+          path: |
+            config.log
+            tarball-build/mpsolve-*/config.log
+            tarball-build/mpsolve-*/src/tests/*.log
+            tarball-build/mpsolve-*/src/tests/*.trs
+          if-no-files-found: ignore
